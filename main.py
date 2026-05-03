@@ -65,6 +65,9 @@ class SnowboardRush:
         self.is_new_high_score = False
         
         self.max_objects = 50
+        
+        self.pause_start_time = 0
+        self.total_paused_time = 0
     
     def load_high_score(self):
         score_file = "high_score.txt"
@@ -102,21 +105,32 @@ class SnowboardRush:
         self.game_over_reason = ""
         self.is_new_high_score = False
         
+        self.pause_start_time = 0
+        self.total_paused_time = 0
+        
         self.state = GameState.PLAYING
     
     def spawn_obstacle(self):
         if len(self.obstacles) >= self.max_objects:
-            return
+            return False
         
         obstacle_types = ["tree", "rock", "snowman"]
         obstacle_type = random.choice(obstacle_types)
-        obstacle = Obstacle(obstacle_type)
         
-        for existing in self.obstacles:
-            if abs(obstacle.x - existing.x) < obstacle.width + existing.width + 20:
-                return
+        for _ in range(5):
+            obstacle = Obstacle(obstacle_type)
+            
+            overlap = False
+            for existing in self.obstacles:
+                if abs(obstacle.x - existing.x) < obstacle.width + existing.width + 20:
+                    overlap = True
+                    break
+            
+            if not overlap:
+                self.obstacles.append(obstacle)
+                return True
         
-        self.obstacles.append(obstacle)
+        return False
     
     def spawn_coin(self):
         if len(self.coins) >= self.max_objects:
@@ -173,10 +187,14 @@ class SnowboardRush:
                     elif self.state == GameState.PLAYING:
                         if event.key == pygame.K_p or event.key == pygame.K_ESCAPE:
                             self.state = GameState.PAUSED
+                            self.pause_start_time = pygame.time.get_ticks()
                     
                     elif self.state == GameState.PAUSED:
                         if event.key == pygame.K_p or event.key == pygame.K_ESCAPE:
                             self.state = GameState.PLAYING
+                            paused_duration = pygame.time.get_ticks() - self.pause_start_time
+                            self.total_paused_time += paused_duration
+                            self.last_frame_time = pygame.time.get_ticks()
                     
                     elif self.state == GameState.GAME_OVER:
                         if event.key == pygame.K_SPACE:
@@ -199,7 +217,7 @@ class SnowboardRush:
             
             delta_time = min(delta_time, 0.1)
             
-            elapsed_time = (current_time - self.start_time) / 1000.0
+            elapsed_time = (current_time - self.start_time - self.total_paused_time) / 1000.0
             self.time_left = max(0, GAME_DURATION - elapsed_time)
             
             keys = pygame.key.get_pressed()
@@ -217,8 +235,8 @@ class SnowboardRush:
             self.obstacle_spawn_timer += delta_time
             spawn_interval = max(0.8, 2.0 - elapsed_time * 0.01)
             if self.obstacle_spawn_timer >= spawn_interval:
-                self.spawn_obstacle()
-                self.obstacle_spawn_timer = 0
+                if self.spawn_obstacle():
+                    self.obstacle_spawn_timer = 0
             
             self.coin_spawn_timer += delta_time
             if self.coin_spawn_timer >= 1.0:
@@ -246,13 +264,7 @@ class SnowboardRush:
                         continue
                     
                     if self.check_collision(player_rect, obstacle.get_rect()):
-                        if self.player.take_damage():
-                            pass
-                        
-                        if self.player.lives <= 0:
-                            self.game_over_reason = "生命值耗尽"
-                            self.end_game()
-                            return
+                        self.player.take_damage()
                 
                 for coin in self.coins[:]:
                     coin.update(self.game_speed, self.player)
@@ -295,9 +307,15 @@ class SnowboardRush:
                         if power_up in self.power_ups:
                             self.power_ups.remove(power_up)
                 
+                if self.player.lives <= 0:
+                    self.game_over_reason = "生命值耗尽"
+                    self.end_game()
+                    return
+                
                 if self.time_left <= 0:
                     self.game_over_reason = "时间到"
                     self.end_game()
+                    return
         
         except Exception as e:
             print(f"游戏更新错误: {e}")
