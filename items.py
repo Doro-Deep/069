@@ -44,6 +44,7 @@ class Coin:
         stretch = abs(math.cos(self.animation_angle))
         
         center_x = self.x + self.size // 2
+        center_y = self.y + self.size // 2
         width = int(self.size * stretch)
         
         if width > 2:
@@ -57,13 +58,9 @@ class Coin:
                                 width // 2, self.size // 3))
             
             if width > self.size * 0.3:
-                symbol_surface = pygame.Surface((self.size, self.size), pygame.SRCALPHA)
-                font = pygame.font.Font(None, 24)
-                text = font.render("$", True, (200, 150, 0))
-                text_rect = text.get_rect(center=(self.size // 2, self.size // 2))
-                symbol_surface.blit(text, text_rect)
-                scaled_symbol = pygame.transform.scale(symbol_surface, (width, self.size))
-                screen.blit(scaled_symbol, (center_x - width // 2, self.y))
+                inner_radius = max(2, width // 4)
+                pygame.draw.circle(screen, (200, 150, 0), 
+                                  (int(center_x), int(center_y)), inner_radius)
 
 
 class PowerUp:
@@ -91,77 +88,75 @@ class PowerUp:
         if self.collected:
             return
         
+        center_x = self.x + self.size // 2
+        center_y = self.y + self.size // 2
+        
         glow_size = int(self.size * (1.2 + self.glow_intensity * 0.2))
-        glow_surface = pygame.Surface((glow_size, glow_size), pygame.SRCALPHA)
         
         if self.type == "shield":
             glow_color = (0, 150, 255, int(50 + self.glow_intensity * 50))
+            main_color = BLUE
         elif self.type == "magnet":
             glow_color = (255, 0, 255, int(50 + self.glow_intensity * 50))
+            main_color = PURPLE
         elif self.type == "speed":
             glow_color = (255, 200, 0, int(50 + self.glow_intensity * 50))
+            main_color = ORANGE
         else:
             glow_color = (255, 255, 255, int(50 + self.glow_intensity * 50))
+            main_color = WHITE
         
+        glow_surface = pygame.Surface((glow_size, glow_size), pygame.SRCALPHA)
         pygame.draw.circle(glow_surface, glow_color, 
                           (glow_size // 2, glow_size // 2), glow_size // 2)
         screen.blit(glow_surface, 
-                   (self.x + self.size // 2 - glow_size // 2, 
-                    self.y + self.size // 2 - glow_size // 2))
-        
-        power_surface = pygame.Surface((self.size, self.size), pygame.SRCALPHA)
-        center_x = self.size // 2
-        center_y = self.size // 2
+                   (center_x - glow_size // 2, center_y - glow_size // 2))
         
         if self.type == "shield":
-            pygame.draw.polygon(power_surface, BLUE, [
-                (center_x, 5),
-                (5, center_y),
-                (center_x, self.size - 5),
-                (self.size - 5, center_y)
+            pygame.draw.polygon(screen, main_color, [
+                (center_x, center_y - 12),
+                (center_x - 12, center_y),
+                (center_x, center_y + 12),
+                (center_x + 12, center_y)
             ])
-            pygame.draw.polygon(power_surface, WHITE, [
-                (center_x, 10),
-                (10, center_y),
-                (center_x, self.size - 10),
-                (self.size - 10, center_y)
+            pygame.draw.polygon(screen, WHITE, [
+                (center_x, center_y - 8),
+                (center_x - 8, center_y),
+                (center_x, center_y + 8),
+                (center_x + 8, center_y)
             ], 2)
-            
-            mini_font = pygame.font.Font(None, 20)
-            text = mini_font.render("S", True, BLUE)
-            text_rect = text.get_rect(center=(center_x, center_y))
-            power_surface.blit(text, text_rect)
+            pygame.draw.circle(screen, WHITE, (center_x, center_y), 3)
         
         elif self.type == "magnet":
-            pygame.draw.rect(power_surface, PURPLE, 
-                           (8, 5, self.size - 16, self.size - 10), 
-                           border_radius=5)
-            pygame.draw.rect(power_surface, WHITE,
-                           (12, 10, self.size - 24, self.size - 20),
-                           border_radius=3)
-            
-            mini_font = pygame.font.Font(None, 20)
-            text = mini_font.render("M", True, PURPLE)
-            text_rect = text.get_rect(center=(center_x, center_y))
-            power_surface.blit(text, text_rect)
+            pygame.draw.rect(screen, main_color,
+                           (center_x - 10, center_y - 12, 20, 24),
+                           border_radius=4)
+            pygame.draw.rect(screen, WHITE,
+                           (center_x - 7, center_y - 9, 14, 18),
+                           border_radius=2)
+            pygame.draw.line(screen, main_color,
+                           (center_x - 4, center_y - 5),
+                           (center_x - 4, center_y + 5), 2)
+            pygame.draw.line(screen, main_color,
+                           (center_x + 4, center_y - 5),
+                           (center_x + 4, center_y + 5), 2)
         
         elif self.type == "speed":
-            pygame.draw.polygon(power_surface, ORANGE, [
-                (center_x, 5),
-                (self.size - 10, center_y),
-                (center_x, self.size - 5),
-                (10, center_y)
+            pygame.draw.polygon(screen, main_color, [
+                (center_x, center_y - 12),
+                (center_x + 10, center_y),
+                (center_x, center_y + 12),
+                (center_x - 10, center_y)
             ])
-            pygame.draw.polygon(power_surface, WHITE, [
-                (center_x, 10),
-                (self.size - 15, center_y),
-                (center_x, self.size - 10),
-                (15, center_y)
+            pygame.draw.polygon(screen, WHITE, [
+                (center_x, center_y - 8),
+                (center_x + 6, center_y),
+                (center_x, center_y + 8),
+                (center_x - 6, center_y)
             ], 2)
-            
-            mini_font = pygame.font.Font(None, 20)
-            text = mini_font.render(">", True, WHITE)
-            text_rect = text.get_rect(center=(center_x, center_y))
-            power_surface.blit(text, text_rect)
-        
-        screen.blit(power_surface, (self.x, self.y))
+            pygame.draw.polygon(screen, WHITE, [
+                (center_x, center_y - 4),
+                (center_x + 3, center_y),
+                (center_x, center_y + 4),
+                (center_x - 3, center_y)
+            ])

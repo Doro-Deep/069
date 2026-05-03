@@ -40,3 +40,11 @@ SPEED_BOOST_DURATION = 3000
 GAME_DURATION = 90
 
 SCROLL_SPEED_BASE = 3
+
+FONT_PATHS = [
+    "C:/Windows/Fonts/msyh.ttc",
+    "C:/Windows/Fonts/simhei.ttf",
+    "C:/Windows/Fonts/simsun.ttc",
+    "C:/Windows/Fonts/msyhbd.ttc",
+]
+

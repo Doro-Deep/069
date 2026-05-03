@@ -1,10 +1,32 @@
 import pygame
 import random
+import os
 from config import (
     SCREEN_WIDTH, SCREEN_HEIGHT, WHITE, BLACK, GRAY,
     LIGHT_GRAY, DARK_GRAY, GOLD, RED, GREEN, BLUE,
-    PURPLE, ORANGE, GAME_DURATION
+    PURPLE, ORANGE, GAME_DURATION, FONT_PATHS
 )
+
+
+def get_chinese_font(size):
+    for font_path in FONT_PATHS:
+        if os.path.exists(font_path):
+            try:
+                return pygame.font.Font(font_path, size)
+            except:
+                continue
+    
+    try:
+        return pygame.font.SysFont("microsoftyahei", size)
+    except:
+        pass
+    
+    try:
+        return pygame.font.SysFont("simhei", size)
+    except:
+        pass
+    
+    return pygame.font.Font(None, size)
 
 
 class SnowBackground:
@@ -88,10 +110,9 @@ class HUD:
         self.font_small = None
     
     def init_fonts(self):
-        pygame.font.init()
-        self.font_large = pygame.font.Font(None, 48)
-        self.font_medium = pygame.font.Font(None, 36)
-        self.font_small = pygame.font.Font(None, 24)
+        self.font_large = get_chinese_font(48)
+        self.font_medium = get_chinese_font(36)
+        self.font_small = get_chinese_font(24)
     
     def draw(self, screen, player, time_left, current_speed):
         self.draw_time(screen, time_left)
@@ -161,19 +182,19 @@ class HUD:
         
         if player.has_shield:
             remaining = max(0, player.shield_timer - current_time) / 1000
-            text = self.font_small.render(f"护盾: {remaining:.1f}s", True, BLUE)
+            text = self.font_small.render(f"护盾: {remaining:.1f}秒", True, BLUE)
             screen.blit(text, (20, y_pos))
             y_pos += 25
         
         if player.has_magnet:
             remaining = max(0, player.magnet_timer - current_time) / 1000
-            text = self.font_small.render(f"磁铁: {remaining:.1f}s", True, PURPLE)
+            text = self.font_small.render(f"磁铁: {remaining:.1f}秒", True, PURPLE)
             screen.blit(text, (20, y_pos))
             y_pos += 25
         
         if player.has_speed_boost:
             remaining = max(0, player.speed_boost_timer - current_time) / 1000
-            text = self.font_small.render(f"加速: {remaining:.1f}s", True, ORANGE)
+            text = self.font_small.render(f"加速: {remaining:.1f}秒", True, ORANGE)
             screen.blit(text, (20, y_pos))
 
 
@@ -184,10 +205,9 @@ class StartScreen:
         self.instruction_font = None
     
     def init_fonts(self):
-        pygame.font.init()
-        self.title_font = pygame.font.Font(None, 72)
-        self.menu_font = pygame.font.Font(None, 48)
-        self.instruction_font = pygame.font.Font(None, 28)
+        self.title_font = get_chinese_font(72)
+        self.menu_font = get_chinese_font(48)
+        self.instruction_font = get_chinese_font(28)
     
     def draw(self, screen, high_score=0):
         title = self.title_font.render("雪山滑板冲刺", True, BLUE)
@@ -225,9 +245,8 @@ class PauseScreen:
         self.font_medium = None
     
     def init_fonts(self):
-        pygame.font.init()
-        self.font_large = pygame.font.Font(None, 64)
-        self.font_medium = pygame.font.Font(None, 36)
+        self.font_large = get_chinese_font(64)
+        self.font_medium = get_chinese_font(36)
     
     def draw(self, screen):
         overlay = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
@@ -250,10 +269,9 @@ class GameOverScreen:
         self.font_small = None
     
     def init_fonts(self):
-        pygame.font.init()
-        self.font_large = pygame.font.Font(None, 64)
-        self.font_medium = pygame.font.Font(None, 42)
-        self.font_small = pygame.font.Font(None, 28)
+        self.font_large = get_chinese_font(64)
+        self.font_medium = get_chinese_font(42)
+        self.font_small = get_chinese_font(28)
     
     def draw(self, screen, player, is_new_high_score=False, reason=""):
         overlay = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
@@ -274,7 +292,7 @@ class GameOverScreen:
             screen.blit(reason_text, reason_rect)
         
         if is_new_high_score:
-            new_record = self.font_medium.render("🎉 新纪录！", True, GOLD)
+            new_record = self.font_medium.render("新纪录！", True, GOLD)
             record_rect = new_record.get_rect(center=(SCREEN_WIDTH // 2, 240))
             screen.blit(new_record, record_rect)
         
